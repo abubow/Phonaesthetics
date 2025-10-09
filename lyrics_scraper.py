@@ -94,36 +94,111 @@ class FinalGeniusLyricsScraper:
         try:
             soup = BeautifulSoup(html_content, 'html.parser')
             
-            # Method 1: Look for data-lyrics-container attribute
-            lyrics_container = soup.find('div', {'data-lyrics-container': True})
-            if lyrics_container:
-                lyrics_text = lyrics_container.get_text(separator='\n', strip=True)
-                if lyrics_text and len(lyrics_text.strip()) > 50:
-                    return lyrics_text
+            # Find ALL lyrics containers (not just the first one)
+            lyrics_containers = soup.find_all('div', {'data-lyrics-container': True})
             
-            # Method 2: Look for common lyrics class patterns
-            lyrics_selectors = [
-                '[data-lyrics-container]',
-                '.lyrics',
-                '.Lyrics__Container',
-                '.LyricsBody__Container',
-                '.SongPageGrid-sc-1vi6xda-0'
-            ]
+            if not lyrics_containers:
+                print("No lyrics containers found")
+                return None
             
-            for selector in lyrics_selectors:
-                elements = soup.select(selector)
-                for element in elements:
-                    lyrics_text = element.get_text(separator='\n', strip=True)
-                    if lyrics_text and len(lyrics_text.strip()) > 50:
-                        # Filter out common non-lyrics content
-                        if not any(word in lyrics_text.lower() for word in ['contributors', 'producer', 'writer', 'genius']):
-                            return lyrics_text
+            print(f"Found {len(lyrics_containers)} lyrics containers")
+            
+            all_lyrics = []
+            
+            for i, container in enumerate(lyrics_containers):
+                # Remove header elements that we don't want
+                self.remove_unwanted_elements(container)
+                
+                # Extract text from this container
+                container_text = container.get_text(separator='\n', strip=True)
+                
+                # Filter out containers that are too short or contain unwanted content
+                if (container_text and 
+                    len(container_text.strip()) > 10 and
+                    not self.is_unwanted_content(container_text)):
+                    
+                    # Clean up the text
+                    cleaned_text = self.clean_lyrics_text(container_text)
+                    if cleaned_text:
+                        all_lyrics.append(cleaned_text)
+                        print(f"Container {i+1}: {len(cleaned_text)} characters")
+            
+            if all_lyrics:
+                # Combine all lyrics with proper spacing
+                combined_lyrics = '\n\n'.join(all_lyrics)
+                print(f"Combined lyrics: {len(combined_lyrics)} characters from {len(all_lyrics)} containers")
+                return combined_lyrics
             
             return None
             
         except Exception as e:
             print(f"Error extracting lyrics with BeautifulSoup: {e}")
             return None
+    
+    def remove_unwanted_elements(self, container):
+        """Remove unwanted elements from a lyrics container"""
+        unwanted_selectors = [
+            '[class*="LyricsHeader"]',  # lyrics headers
+            '[data-exclude-from-selection="true"]',  # Elements marked to exclude
+            '[class*="RightSidebar"]',  # Sidebar elements
+        ]
+        
+        for selector in unwanted_selectors:
+            unwanted_elements = container.select(selector)
+            for element in unwanted_elements:
+                element.decompose()  # Remove the element completely
+    
+    def is_unwanted_content(self, text):
+        """Check if text contains unwanted content - be very conservative"""
+        text_lower = text.lower()
+        
+        # Only filter out content that's clearly not lyrics
+        # Check for specific patterns that indicate non-lyrics content
+        
+        # Translation language links (usually standalone)
+        translation_patterns = [
+            'deutsch', 'türkçe', 'español', 'português', 'français', 
+            'polski', 'русский', 'česky', 'thai', 'العربية', 
+            '한국어', 'srpski', 'ελληνικά',
+        ]
+        
+        # If the text is mostly just language names, it's probably a translation link
+        if any(pattern in text_lower for pattern in translation_patterns):
+            # Only filter if it's a short text that's mostly language names
+            if len(text.strip()) < 50 and text_lower.count(' ') < 5:
+                return True
+        
+        # Very specific non-lyrics indicators
+        specific_unwanted = [
+            'contributors',  # Usually in metadata sections
+            'advertisement', # Ads
+            'subscribe',     # Subscription prompts
+        ]
+        
+        # Only filter if these appear in very short texts or as standalone elements
+        for indicator in specific_unwanted:
+            if indicator in text_lower:
+                # Only filter if it's a short text that's mostly this indicator
+                if len(text.strip()) < 100 and text_lower.count(' ') < 10:
+                    return True
+        
+        # Don't filter out words that could be in lyrics like "genius", "producer", "writer"
+        return False
+    
+    def clean_lyrics_text(self, text):
+        """Clean and format lyrics text"""
+        # Remove extra whitespace
+        lines = [line.strip() for line in text.split('\n') if line.strip()]
+        
+        # Filter out lines that are too short or look like metadata
+        filtered_lines = []
+        for line in lines:
+            if (len(line) > 2 and 
+                not line.isdigit() and 
+                (not line.startswith('[') or (line.startswith('[') and ']' in line))):  # Keep verse markers like [Verse 1]
+                filtered_lines.append(line)
+        
+        return '\n'.join(filtered_lines)
     
     def get_lyrics_from_genius_page(self, song_url):
         """Get lyrics from Genius page using multiple methods"""
