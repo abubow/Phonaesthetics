@@ -10,7 +10,7 @@ def check_scraping_progress():
     """Check the progress of lyrics scraping"""
     
     # Read the dataset
-    df = pd.read_csv('SpotifyFeatures.csv')
+    df = pd.read_csv('../SpotifyFeatures.csv')
     total_songs = len(df)
     
     # Check lyrics folder
@@ -55,7 +55,7 @@ def check_scraping_progress():
 
 def show_dataset_info():
     """Show information about the dataset"""
-    df = pd.read_csv('SpotifyFeatures.csv')
+    df = pd.read_csv('../SpotifyFeatures.csv')
     
     print(f"\nDataset Information")
     print(f"=" * 40)
