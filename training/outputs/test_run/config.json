@@ -1,0 +1,21 @@
+{
+  "data_path": "../0.dataset/processed/csv/final_verified_full_features.csv",
+  "output_dir": "outputs/test_run",
+  "batch_size": 2,
+  "epochs": 1,
+  "learning_rate": 0.0001,
+  "weight_decay": 1e-05,
+  "hidden_dim": 256,
+  "max_lyrics_length": 256,
+  "mel_bins": 80,
+  "max_mel_frames": 256,
+  "sr": 22050,
+  "hop_length": 512,
+  "use_gan": false,
+  "gan_start_epoch": 10,
+  "gan_weight": 0.1,
+  "use_wandb": false,
+  "wandb_project": "multimodal-audio-generation",
+  "save_every": 5,
+  "num_workers": 0
+}

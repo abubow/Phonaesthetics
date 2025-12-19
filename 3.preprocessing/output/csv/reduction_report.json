@@ -1,0 +1,101 @@
+{
+  "rows": 232725,
+  "original_columns": 18,
+  "numeric_columns": [
+    "popularity",
+    "acousticness",
+    "danceability",
+    "duration_ms",
+    "energy",
+    "instrumentalness",
+    "liveness",
+    "loudness",
+    "speechiness",
+    "tempo",
+    "valence",
+    "mode_is_major",
+    "time_signature_top"
+  ],
+  "kept_components": 8,
+  "variance_per_component": [
+    0.28366918886963643,
+    0.13329751574756984,
+    0.09030307041882997,
+    0.0824248432554883,
+    0.07524276050700524,
+    0.06934910673359039,
+    0.06471869109602761,
+    0.05761101868446983
+  ],
+  "cumulative_variance": 0.8566161953126176,
+  "min_variance_requested": 0.9,
+  "max_components_requested": 8,
+  "output_csv": "output/csv\\spotify_features_reduced.csv",
+  "column_stats": [
+    {
+      "name": "popularity",
+      "mean": 41.12750241701579,
+      "std": 18.189947572630874
+    },
+    {
+      "name": "acousticness",
+      "mean": 0.36856045175644825,
+      "std": 0.35476803921237177
+    },
+    {
+      "name": "danceability",
+      "mean": 0.5543644692233398,
+      "std": 0.18560822525960552
+    },
+    {
+      "name": "duration_ms",
+      "mean": 235122.3393060479,
+      "std": 118935.90929911839
+    },
+    {
+      "name": "energy",
+      "mean": 0.57095767347127,
+      "std": 0.26345556217357635
+    },
+    {
+      "name": "instrumentalness",
+      "mean": 0.1483012336397001,
+      "std": 0.3027683643299658
+    },
+    {
+      "name": "liveness",
+      "mean": 0.21500928452036241,
+      "std": 0.19827258487769625
+    },
+    {
+      "name": "loudness",
+      "mean": -9.569885401224399,
+      "std": 5.998203631890778
+    },
+    {
+      "name": "speechiness",
+      "mean": 0.12076501450209653,
+      "std": 0.185518305881691
+    },
+    {
+      "name": "tempo",
+      "mean": 117.66658489203478,
+      "std": 30.8989065762673
+    },
+    {
+      "name": "valence",
+      "mean": 0.45491685594586073,
+      "std": 0.2600654841741852
+    },
+    {
+      "name": "mode_is_major",
+      "mean": 0.6520313674938232,
+      "std": 0.4763270286413979
+    },
+    {
+      "name": "time_signature_top",
+      "mean": 3.8851477065205713,
+      "std": 0.4629549954953334
+    }
+  ]
+}

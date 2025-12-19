@@ -1,0 +1,73 @@
+{
+  "rows": 54431,
+  "columns": 12,
+  "numeric_columns_considered": [
+    "component_01",
+    "component_02",
+    "component_03",
+    "component_04",
+    "component_05",
+    "component_06",
+    "component_07",
+    "component_08"
+  ],
+  "missing_percent_top10": {
+    "track_id": 0.0,
+    "artist_name": 0.0,
+    "track_name": 0.0,
+    "genre": 0.0,
+    "component_01": 0.0,
+    "component_02": 0.0,
+    "component_03": 0.0,
+    "component_04": 0.0,
+    "component_05": 0.0,
+    "component_06": 0.0
+  },
+  "top_genres": {
+    "Alternative": 8438,
+    "Dance": 6985,
+    "Children\u2019s Music": 6860,
+    "Folk": 4678,
+    "Indie": 4339,
+    "Country": 4075,
+    "Rock": 4055,
+    "Pop": 3798,
+    "R&B": 2923,
+    "Electronic": 2411,
+    "Rap": 1841,
+    "Hip-Hop": 1299,
+    "Soul": 1066,
+    "Blues": 919,
+    "World": 253
+  },
+  "top_artists_by_track_count": {
+    "Chris Brown": 289,
+    "Gorillaz": 240,
+    "Frank Ocean": 222,
+    "The Black Keys": 220,
+    "Radiohead": 204,
+    "Red Hot Chili Peppers": 199,
+    "The Avett Brothers": 198,
+    "Florence + The Machine": 193,
+    "Jhene Aiko": 184,
+    "Trey Songz": 184,
+    "System Of A Down": 183,
+    "6LACK": 179,
+    "Smino": 179,
+    "Linkin Park": 177,
+    "Breaking Benjamin": 176
+  },
+  "figures": [
+    "figures\\genre_top_20.png",
+    "figures\\correlation_heatmap.png"
+  ],
+  "source_csv": "preprocessing\\output\\csv\\spotify_features_reduced.csv",
+  "output_directory": "eda\\output_subset",
+  "lyrics_filter": {
+    "lyrics_dir": "preprocessing\\output\\lyrics",
+    "lyrics_map": "data-collection\\song-scrapper\\songs_to_download.csv",
+    "rows_before_filter": 232725,
+    "rows_after_filter": 54431,
+    "unique_track_ids_with_lyrics": 24852
+  }
+}

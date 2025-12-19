@@ -1,0 +1,38 @@
+# Binaries
+downloader
+downloader.exe
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Build output
+dist/
+build/
+
+# Downloads and logs
+downloads/
+*.log
+*.mp3
+*.m4a
+*.opus
+*.webm
+
+# Progress and state files
+download_progress.json
+*.csv.bak
+
+# Go build cache
+*.test
+*.out
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

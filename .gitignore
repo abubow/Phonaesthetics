@@ -1,2 +1,17 @@
 lyrics
 __pycache__
+*.pkl
+*.pt
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mp3
+*.mp4
+*.d
+*.avi
+*.mov
+*.wmv
+*/target/
+*.md

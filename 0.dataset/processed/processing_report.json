@@ -1,0 +1,22 @@
+{
+  "stage_1_filtering": {
+    "csv_rows_original": 232725,
+    "csv_rows_after_filter": 12717,
+    "audio_files_found": 8149,
+    "lyrics_files_found": 24905,
+    "matched_entries": 12717
+  },
+  "stage_2_conversion": {
+    "audio_converted": 5907,
+    "audio_failed": 6808,
+    "lyrics_removed_no_content": 2,
+    "csv_rows_removed_outliers": 0,
+    "csv_rows_removed_missing_data": 2
+  },
+  "final_statistics": {
+    "total_complete_entries": 12715,
+    "pca_components": 8,
+    "variance_preserved": 0.7942287399546999,
+    "output_directory": "C:/Users/sabuz/OneDrive/Documents/uni/Projects/Dalas/0.dataset/processed\\csv"
+  }
+}

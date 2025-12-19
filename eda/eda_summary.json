@@ -1,0 +1,226 @@
+{
+  "dataset_overview": {
+    "total_tracks_with_features": 232725,
+    "total_lyrics_files": 24907,
+    "total_audio_files": 8149,
+    "lyrics_coverage_pct": 10.7,
+    "audio_coverage_pct": 3.5,
+    "unique_genres": 27,
+    "unique_artists": 14564
+  },
+  "feature_statistics": {
+    "audio_features": {
+      "acousticness": {
+        "count": 232725.0,
+        "mean": 0.36856045175645075,
+        "std": 0.35476803921237177,
+        "min": 0.0,
+        "25%": 0.0376,
+        "50%": 0.232,
+        "75%": 0.722,
+        "max": 0.996
+      },
+      "danceability": {
+        "count": 232725.0,
+        "mean": 0.5543644692233323,
+        "std": 0.18560822525960552,
+        "min": 0.0569,
+        "25%": 0.435,
+        "50%": 0.571,
+        "75%": 0.692,
+        "max": 0.989
+      },
+      "energy": {
+        "count": 232725.0,
+        "mean": 0.5709576734712645,
+        "std": 0.26345556217357635,
+        "min": 2.03e-05,
+        "25%": 0.385,
+        "50%": 0.605,
+        "75%": 0.787,
+        "max": 0.999
+      },
+      "instrumentalness": {
+        "count": 232725.0,
+        "mean": 0.14830123363970352,
+        "std": 0.3027683643299658,
+        "min": 0.0,
+        "25%": 0.0,
+        "50%": 4.43e-05,
+        "75%": 0.0358,
+        "max": 0.999
+      },
+      "liveness": {
+        "count": 232725.0,
+        "mean": 0.21500928452035667,
+        "std": 0.19827258487769625,
+        "min": 0.00967,
+        "25%": 0.0974,
+        "50%": 0.128,
+        "75%": 0.264,
+        "max": 1.0
+      },
+      "speechiness": {
+        "count": 232725.0,
+        "mean": 0.12076501450209474,
+        "std": 0.185518305881691,
+        "min": 0.0222,
+        "25%": 0.0367,
+        "50%": 0.0501,
+        "75%": 0.105,
+        "max": 0.967
+      },
+      "valence": {
+        "count": 232725.0,
+        "mean": 0.4549168559458589,
+        "std": 0.2600654841741852,
+        "min": 0.0,
+        "25%": 0.237,
+        "50%": 0.444,
+        "75%": 0.66,
+        "max": 1.0
+      }
+    },
+    "continuous_features": {
+      "loudness": {
+        "count": 232725.0,
+        "mean": -9.56988540122462,
+        "std": 5.998203631890778,
+        "min": -52.457,
+        "25%": -11.771,
+        "50%": -7.762,
+        "75%": -5.501,
+        "max": 3.744
+      },
+      "tempo": {
+        "count": 232725.0,
+        "mean": 117.66658489203996,
+        "std": 30.8989065762673,
+        "min": 30.379,
+        "25%": 92.959,
+        "50%": 115.778,
+        "75%": 139.054,
+        "max": 242.903
+      },
+      "duration_ms": {
+        "count": 232725.0,
+        "mean": 235122.3393060479,
+        "std": 118935.90929911839,
+        "min": 15387.0,
+        "25%": 182857.0,
+        "50%": 220427.0,
+        "75%": 265768.0,
+        "max": 5552917.0
+      },
+      "popularity": {
+        "count": 232725.0,
+        "mean": 41.12750241701579,
+        "std": 18.189947572630874,
+        "min": 0.0,
+        "25%": 29.0,
+        "50%": 43.0,
+        "75%": 55.0,
+        "max": 100.0
+      }
+    }
+  },
+  "top_genres": {
+    "Comedy": 9681,
+    "Soundtrack": 9646,
+    "Indie": 9543,
+    "Jazz": 9441,
+    "Pop": 9386,
+    "Electronic": 9377,
+    "Children\u2019s Music": 9353,
+    "Folk": 9299,
+    "Hip-Hop": 9295,
+    "Rock": 9272,
+    "Alternative": 9263,
+    "Classical": 9256,
+    "Rap": 9232,
+    "World": 9096,
+    "Soul": 9089,
+    "Blues": 9023,
+    "R&B": 8992,
+    "Anime": 8936,
+    "Reggaeton": 8927,
+    "Ska": 8874
+  },
+  "top_artists": {
+    "Giuseppe Verdi": 1394,
+    "Giacomo Puccini": 1137,
+    "Kimbo Children's Music": 971,
+    "Nobuo Uematsu": 825,
+    "Richard Wagner": 804,
+    "Wolfgang Amadeus Mozart": 800,
+    "Randy Newman": 757,
+    "Georges Bizet": 701,
+    "Juice Music": 684,
+    "Johann Sebastian Bach": 632,
+    "Ludwig van Beethoven": 596,
+    "Hans Zimmer": 559,
+    "Gioachino Rossini": 491,
+    "Chorus": 480,
+    "Howard Shore": 479,
+    "Drake": 477,
+    "Henri Salvador": 474,
+    "John Williams": 450,
+    "Fr\u00e9d\u00e9ric Chopin": 436,
+    "Alan Menken": 420
+  },
+  "data_quality": {
+    "missing_values": 1,
+    "duplicate_tracks": 55951,
+    "features_with_outliers": {
+      "instrumentalness": 51545,
+      "liveness": 21241,
+      "speechiness": 32979,
+      "loudness": 14171,
+      "tempo": 168,
+      "duration_ms": 14651,
+      "popularity": 38
+    }
+  },
+  "correlations": {
+    "strong_correlations": [
+      {
+        "feature1": "acousticness",
+        "feature2": "energy",
+        "correlation": -0.7255763647090426
+      },
+      {
+        "feature1": "acousticness",
+        "feature2": "loudness",
+        "correlation": -0.6902016781631635
+      },
+      {
+        "feature1": "danceability",
+        "feature2": "valence",
+        "correlation": 0.5471540203821182
+      },
+      {
+        "feature1": "energy",
+        "feature2": "loudness",
+        "correlation": 0.8160879669987456
+      },
+      {
+        "feature1": "instrumentalness",
+        "feature2": "loudness",
+        "correlation": -0.5063201701208122
+      },
+      {
+        "feature1": "liveness",
+        "feature2": "speechiness",
+        "correlation": 0.5101465168678279
+      }
+    ]
+  },
+  "recommended_tasks": [
+    "Genre Classification (HIGH priority)",
+    "Music Recommendation System (HIGH priority)",
+    "Mood/Energy Classification (HIGH priority)",
+    "Clustering/Subgenre Discovery",
+    "Lyrics Generation (when more data available)",
+    "Artist Classification (top N artists)"
+  ]
+}
