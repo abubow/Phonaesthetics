@@ -1,0 +1,25 @@
+{
+  "generated": "C:\\Users\\sabuz\\OneDrive\\Documents\\uni\\Projects\\Dalas\\4.models\\popularity_prediction",
+  "files": [
+    {
+      "name": "architecture_overview.png",
+      "description": "Full model architecture diagram"
+    },
+    {
+      "name": "audio_encoder_detail.png",
+      "description": "Detailed audio encoder breakdown"
+    },
+    {
+      "name": "cross_attention_detail.png",
+      "description": "Cross-modal attention mechanism"
+    },
+    {
+      "name": "data_flow_simple.png",
+      "description": "Simplified data flow diagram"
+    },
+    {
+      "name": "self_attention_pooling.png",
+      "description": "Self-attention pooling visualization"
+    }
+  ]
+}

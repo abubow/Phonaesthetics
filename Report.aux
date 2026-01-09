@@ -1,0 +1,144 @@
+\relax 
+\providecommand\babel@aux[2]{}
+\@nameuse{bbl@beforestart}
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{kaggle_spotify_db}
+\citation{vaswani2017attention}
+\citation{hu2018squeeze}
+\citation{loshchilov2019adamw}
+\citation{park2019specaugment}
+\citation{zhang2018mixup}
+\citation{pytorch}
+\babel@aux{english}{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Context}{1}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Problem Statement}{1}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Why this problem is relevant}{1}{subsection.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.4}Objective}{1}{subsection.1.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.5}Contributions of this project}{2}{subsection.1.5}\protected@file@percent }
+\citation{kaggle_spotify_db}
+\citation{spotify_audio_features}
+\citation{spotify_audio_features}
+\citation{genius}
+\citation{bs4}
+\citation{ytdlp}
+\citation{ffmpeg}
+\citation{spotdl}
+\citation{kaggle_spotify_db}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Dataset}{3}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Data Sources}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Collection and aggregation}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Dataset schema}{3}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Feature definitions (meaning of each feature)}{4}{subsection.2.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Structured Spotify features used for the popularity prediction task.}}{4}{table.1}\protected@file@percent }
+\newlabel{tab:features}{{1}{4}{Structured Spotify features used for the popularity prediction task}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}How features relate to one another}{4}{subsection.2.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.6}Data quality}{4}{subsection.2.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.7}Preprocessing (high-level)}{4}{subsection.2.7}\protected@file@percent }
+\citation{librosa}
+\citation{stevens1937mel}
+\citation{jolliffe2002pca}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.8}Why mel-spectrograms are used (signal representation theory)}{5}{subsection.2.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.9}Dimensionality reduction (considered but not used)}{5}{subsection.2.9}\protected@file@percent }
+\citation{hoerl1970ridge}
+\citation{vaswani2017attention}
+\citation{kendall2017uncertainties}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Models}{6}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Baselines (feature-only)}{6}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Multi-modal popularity predictor (our main model)}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Theory: why attention and cross-modal fusion}{6}{subsection.3.3}\protected@file@percent }
+\citation{loshchilov2019adamw}
+\citation{pascanu2013rnn}
+\citation{goyal2017warmup}
+\citation{loshchilov2017sgdr}
+\citation{polyak1992averaging}
+\citation{srivastava2014dropout}
+\citation{szegedy2016labelsmooth}
+\citation{zhang2018mixup}
+\citation{park2019specaugment}
+\citation{pytorch}
+\citation{prechelt1998earlystopping}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Theory: uncertainty-aware regression}{7}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Training configuration and regularization}{7}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}Why these training techniques help (practical theory)}{7}{subsection.3.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.7}Exploratory model: conditional music generation}{7}{subsection.3.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Results and analysis}{8}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Evaluation protocol}{8}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Quantitative results}{8}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Test set results (popularity on 0--100 scale). Baselines are feature-only and computed using the same split strategy (torch \texttt  {random\_split} with seed 42). Multi-modal results are from the experiment\_2 training report.}}{8}{table.2}\protected@file@percent }
+\newlabel{tab:results}{{2}{8}{Test set results (popularity on 0--100 scale). Baselines are feature-only and computed using the same split strategy (torch \texttt {random\_split} with seed 42). Multi-modal results are from the experiment\_2 training report}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Interpreting the metrics (theory)}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Error regimes and failure cases}{8}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Limitations (what the model cannot capture)}{8}{subsection.4.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Visualizations}{9}{subsection.4.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Correlation heatmap for Spotify audio features (feature dataset). Strong correlations (e.g., energy vs loudness) indicate redundant signals that can confuse unregularized models.}}{10}{figure.1}\protected@file@percent }
+\newlabel{fig:eda_corr}{{1}{10}{Correlation heatmap for Spotify audio features (feature dataset). Strong correlations (e.g., energy vs loudness) indicate redundant signals that can confuse unregularized models}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Top genres in the feature dataset. This motivates including genre as a categorical input because ``what is popular'' can differ by genre.}}{11}{figure.2}\protected@file@percent }
+\newlabel{fig:eda_genres}{{2}{11}{Top genres in the feature dataset. This motivates including genre as a categorical input because ``what is popular'' can differ by genre}{figure.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Track duration distribution. Very long tracks are outliers; we filter extreme durations during preprocessing to stabilize training and audio windowing.}}{12}{figure.3}\protected@file@percent }
+\newlabel{fig:eda_duration}{{3}{12}{Track duration distribution. Very long tracks are outliers; we filter extreme durations during preprocessing to stabilize training and audio windowing}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Time signature distribution. Most tracks are 4/4, so this feature is informative but imbalanced.}}{12}{figure.4}\protected@file@percent }
+\newlabel{fig:eda_timesig}{{4}{12}{Time signature distribution. Most tracks are 4/4, so this feature is informative but imbalanced}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Joint distribution of valence and danceability. The diagonal structure reflects a positive association: more danceable songs tend to have higher valence.}}{13}{figure.5}\protected@file@percent }
+\newlabel{fig:eda_val_dance}{{5}{13}{Joint distribution of valence and danceability. The diagonal structure reflects a positive association: more danceable songs tend to have higher valence}{figure.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Relationship between tempo and energy. This plot shows that tempo alone does not determine perceived energy, motivating audio/lyrics modalities beyond simple tabular inputs.}}{14}{figure.6}\protected@file@percent }
+\newlabel{fig:eda_tempo_energy}{{6}{14}{Relationship between tempo and energy. This plot shows that tempo alone does not determine perceived energy, motivating audio/lyrics modalities beyond simple tabular inputs}{figure.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Training curves (loss/metrics over epochs). We monitor validation loss/R$^2$ for early stopping and detect overfitting when training continues to improve but validation saturates.}}{15}{figure.7}\protected@file@percent }
+\newlabel{fig:train_progress}{{7}{15}{Training curves (loss/metrics over epochs). We monitor validation loss/R$^2$ for early stopping and detect overfitting when training continues to improve but validation saturates}{figure.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Final training and test metrics summary for experiment\_2. This summarizes the best validation checkpoint and the resulting test-set performance.}}{16}{figure.8}\protected@file@percent }
+\newlabel{fig:final_results}{{8}{16}{Final training and test metrics summary for experiment\_2. This summarizes the best validation checkpoint and the resulting test-set performance}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Predicted vs. actual popularity and residual diagnostics. The scatter should align to the diagonal; structure in residuals indicates regimes the model struggles with (e.g., very high popularity).}}{16}{figure.9}\protected@file@percent }
+\newlabel{fig:pred_analysis}{{9}{16}{Predicted vs. actual popularity and residual diagnostics. The scatter should align to the diagonal; structure in residuals indicates regimes the model struggles with (e.g., very high popularity)}{figure.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Uncertainty calibration and reliability analysis. We check whether higher predicted variance corresponds to larger absolute errors and whether uncertainty is well-calibrated.}}{17}{figure.10}\protected@file@percent }
+\newlabel{fig:uncal}{{10}{17}{Uncertainty calibration and reliability analysis. We check whether higher predicted variance corresponds to larger absolute errors and whether uncertainty is well-calibrated}{figure.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Learned feature importance weights from the structured-feature encoder. This gives a simple interpretability view: which Spotify features the model relies on most.}}{17}{figure.11}\protected@file@percent }
+\newlabel{fig:feat_importance}{{11}{17}{Learned feature importance weights from the structured-feature encoder. This gives a simple interpretability view: which Spotify features the model relies on most}{figure.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Correlations between structured features in the training dataset. Correlated features motivate ridge baselines and regularization in the neural model.}}{18}{figure.12}\protected@file@percent }
+\newlabel{fig:feat_corr}{{12}{18}{Correlations between structured features in the training dataset. Correlated features motivate ridge baselines and regularization in the neural model}{figure.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Feature distributions in the training dataset. Skewed distributions and bounded variables (0--1) influence normalization and loss scaling choices.}}{19}{figure.13}\protected@file@percent }
+\newlabel{fig:feat_dist}{{13}{19}{Feature distributions in the training dataset. Skewed distributions and bounded variables (0--1) influence normalization and loss scaling choices}{figure.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Popularity distribution and related statistics in the final multi-modal dataset. Note the presence of zeros; this makes MAPE unreliable and motivates MAE/RMSE reporting.}}{20}{figure.14}\protected@file@percent }
+\newlabel{fig:pop_dist}{{14}{20}{Popularity distribution and related statistics in the final multi-modal dataset. Note the presence of zeros; this makes MAPE unreliable and motivates MAE/RMSE reporting}{figure.14}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Predictions vs. actuals (test set). Deviations from the diagonal reflect systematic biases (e.g., compression of extremes).}}{21}{figure.15}\protected@file@percent }
+\newlabel{fig:eval_pred_vs_actual}{{15}{21}{Predictions vs. actuals (test set). Deviations from the diagonal reflect systematic biases (e.g., compression of extremes)}{figure.15}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {16}{\ignorespaces Residual analysis. We inspect whether residuals are centered around zero and whether variance changes across the popularity range (heteroscedasticity).}}{22}{figure.16}\protected@file@percent }
+\newlabel{fig:eval_residuals}{{16}{22}{Residual analysis. We inspect whether residuals are centered around zero and whether variance changes across the popularity range (heteroscedasticity)}{figure.16}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {17}{\ignorespaces Error distribution. Heavy tails indicate a small number of very hard examples; we report ``within $\pm $k'' metrics to complement averages.}}{23}{figure.17}\protected@file@percent }
+\newlabel{fig:eval_err_dist}{{17}{23}{Error distribution. Heavy tails indicate a small number of very hard examples; we report ``within $\pm $k'' metrics to complement averages}{figure.17}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces Performance by genre. This identifies regimes where the model performs well/poorly, often reflecting dataset imbalance and genre-specific popularity dynamics.}}{24}{figure.18}\protected@file@percent }
+\newlabel{fig:eval_genre}{{18}{24}{Performance by genre. This identifies regimes where the model performs well/poorly, often reflecting dataset imbalance and genre-specific popularity dynamics}{figure.18}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {19}{\ignorespaces Uncertainty analysis. We check whether predicted uncertainty correlates with absolute error and whether uncertain predictions can be flagged for human review.}}{25}{figure.19}\protected@file@percent }
+\newlabel{fig:eval_uncertainty}{{19}{25}{Uncertainty analysis. We check whether predicted uncertainty correlates with absolute error and whether uncertain predictions can be flagged for human review}{figure.19}{}}
+\citation{spotify_audio_features}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Ethical and legal aspects}{26}{section.5}\protected@file@percent }
+\bibcite{kaggle_spotify_db}{1}
+\bibcite{spotify_audio_features}{2}
+\bibcite{genius}{3}
+\bibcite{vaswani2017attention}{4}
+\bibcite{hu2018squeeze}{5}
+\bibcite{park2019specaugment}{6}
+\bibcite{zhang2018mixup}{7}
+\bibcite{loshchilov2019adamw}{8}
+\bibcite{pytorch}{9}
+\bibcite{librosa}{10}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{27}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Future work}{27}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}References}{27}{section.8}\protected@file@percent }
+\bibcite{bs4}{11}
+\bibcite{stevens1937mel}{12}
+\bibcite{jolliffe2002pca}{13}
+\bibcite{hoerl1970ridge}{14}
+\bibcite{kendall2017uncertainties}{15}
+\bibcite{pascanu2013rnn}{16}
+\bibcite{goyal2017warmup}{17}
+\bibcite{loshchilov2017sgdr}{18}
+\bibcite{polyak1992averaging}{19}
+\bibcite{srivastava2014dropout}{20}
+\bibcite{szegedy2016labelsmooth}{21}
+\bibcite{prechelt1998earlystopping}{22}
+\bibcite{ytdlp}{23}
+\bibcite{ffmpeg}{24}
+\bibcite{spotdl}{25}
+\gdef \@abspage@last{28}

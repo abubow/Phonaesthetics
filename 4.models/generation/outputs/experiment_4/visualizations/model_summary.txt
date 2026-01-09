@@ -1,0 +1,157 @@
+======================================================================
+MODEL SUMMARY
+======================================================================
+
+Total Parameters: 21,696,897
+
+Model Architecture:
+MultiModalDiffusion(
+  (lyrics_encoder): LyricsEncoder(
+    (embedding): Embedding(10000, 256, padding_idx=0)
+    (transformer): TransformerEncoder(
+      (layers): ModuleList(
+        (0-3): 4 x TransformerEncoderLayer(
+          (self_attn): MultiheadAttention(
+            (out_proj): NonDynamicallyQuantizableLinear(in_features=256, out_features=256, bias=True)
+          )
+          (linear1): Linear(in_features=256, out_features=1024, bias=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+          (linear2): Linear(in_features=1024, out_features=256, bias=True)
+          (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+          (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+          (dropout1): Dropout(p=0.1, inplace=False)
+          (dropout2): Dropout(p=0.1, inplace=False)
+        )
+      )
+    )
+    (proj): Sequential(
+      (0): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (1): Linear(in_features=256, out_features=512, bias=True)
+      (2): SiLU()
+    )
+  )
+  (feature_encoder): FeatureEncoder(
+    (net): Sequential(
+      (0): Linear(in_features=13, out_features=512, bias=True)
+      (1): LayerNorm((512,), eps=1e-05, elementwise_affine=True)
+      (2): GELU(approximate='none')
+      (3): Linear(in_features=512, out_features=512, bias=True)
+      (4): LayerNorm((512,), eps=1e-05, elementwise_affine=True)
+      (5): GELU(approximate='none')
+    )
+  )
+  (fusion): Sequential(
+    (0): Linear(in_features=1024, out_features=512, bias=True)
+    (1): LayerNorm((512,), eps=1e-05, elementwise_affine=True)
+    (2): GELU(approximate='none')
+  )
+  (unet): ConditionalUNet(
+    (in_conv): Conv2d(1, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+    (time_mlp): Sequential(
+      (0): Linear(in_features=512, out_features=512, bias=True)
+      (1): SiLU()
+      (2): Linear(in_features=512, out_features=512, bias=True)
+    )
+    (downs): ModuleList(
+      (0): ModuleList(
+        (0-1): 2 x ConditionalResidual(
+          (norm1): GroupNorm(8, 64, eps=1e-05, affine=True)
+          (conv1): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (norm2): GroupNorm(8, 64, eps=1e-05, affine=True)
+          (conv2): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (act): SiLU()
+          (cond): Linear(in_features=512, out_features=128, bias=True)
+        )
+        (2): Conv2d(64, 128, kernel_size=(4, 4), stride=(2, 2), padding=(1, 1))
+      )
+      (1): ModuleList(
+        (0-1): 2 x ConditionalResidual(
+          (norm1): GroupNorm(8, 128, eps=1e-05, affine=True)
+          (conv1): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (norm2): GroupNorm(8, 128, eps=1e-05, affine=True)
+          (conv2): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (act): SiLU()
+          (cond): Linear(in_features=512, out_features=256, bias=True)
+        )
+        (2): Conv2d(128, 256, kernel_size=(4, 4), stride=(2, 2), padding=(1, 1))
+      )
+      (2): ModuleList(
+        (0-1): 2 x ConditionalResidual(
+          (norm1): GroupNorm(8, 256, eps=1e-05, affine=True)
+          (conv1): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (norm2): GroupNorm(8, 256, eps=1e-05, affine=True)
+          (conv2): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (act): SiLU()
+          (cond): Linear(in_features=512, out_features=512, bias=True)
+        )
+        (2): Conv2d(256, 256, kernel_size=(4, 4), stride=(2, 2), padding=(1, 1))
+      )
+    )
+    (mid): ModuleList(
+      (0-1): 2 x ConditionalResidual(
+        (norm1): GroupNorm(8, 256, eps=1e-05, affine=True)
+        (conv1): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+        (norm2): GroupNorm(8, 256, eps=1e-05, affine=True)
+        (conv2): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+        (act): SiLU()
+        (cond): Linear(in_features=512, out_features=512, bias=True)
+      )
+    )
+    (ups): ModuleList(
+      (0): ModuleList(
+        (0): ConvTranspose2d(256, 256, kernel_size=(4, 4), stride=(2, 2), padding=(1, 1))
+        (1-2): 2 x ConditionalResidual(
+          (norm1): GroupNorm(8, 256, eps=1e-05, affine=True)
+          (conv1): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (norm2): GroupNorm(8, 256, eps=1e-05, affine=True)
+          (conv2): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (act): SiLU()
+          (cond): Linear(in_features=512, out_features=512, bias=True)
+        )
+      )
+      (1): ModuleList(
+        (0): ConvTranspose2d(256, 128, kernel_size=(4, 4), stride=(2, 2), padding=(1, 1))
+        (1-2): 2 x ConditionalResidual(
+          (norm1): GroupNorm(8, 128, eps=1e-05, affine=True)
+          (conv1): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (norm2): GroupNorm(8, 128, eps=1e-05, affine=True)
+          (conv2): Conv2d(128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (act): SiLU()
+          (cond): Linear(in_features=512, out_features=256, bias=True)
+        )
+      )
+      (2): ModuleList(
+        (0): ConvTranspose2d(128, 64, kernel_size=(4, 4), stride=(2, 2), padding=(1, 1))
+        (1-2): 2 x ConditionalResidual(
+          (norm1): GroupNorm(8, 64, eps=1e-05, affine=True)
+          (conv1): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (norm2): GroupNorm(8, 64, eps=1e-05, affine=True)
+          (conv2): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+          (act): SiLU()
+          (cond): Linear(in_features=512, out_features=128, bias=True)
+        )
+      )
+    )
+    (out_res): ConditionalResidual(
+      (norm1): GroupNorm(8, 64, eps=1e-05, affine=True)
+      (conv1): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+      (norm2): GroupNorm(8, 64, eps=1e-05, affine=True)
+      (conv2): Conv2d(64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+      (act): SiLU()
+      (cond): Linear(in_features=512, out_features=128, bias=True)
+    )
+    (out_norm): GroupNorm(8, 64, eps=1e-05, affine=True)
+    (out_act): SiLU()
+    (out_conv): Conv2d(64, 1, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+  )
+  (mel_projector): MelProjector(
+    (net): Sequential(
+      (0): Conv1d(80, 512, kernel_size=(1,), stride=(1,))
+      (1): GroupNorm(8, 512, eps=1e-05, affine=True)
+      (2): SiLU()
+      (3): AdaptiveAvgPool1d(output_size=1)
+    )
+  )
+)
+
+======================================================================

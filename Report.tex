@@ -1,0 +1,559 @@
+\documentclass{article}
+
+% Language setting
+% Replace `english' with e.g. `spanish' to change the document language
+\usepackage[english]{babel}
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xurl}
+\urlstyle{same}
+
+% Allow long code-like paths to wrap nicely in PDF
+\newcommand{\codepath}[1]{\path{#1}}
+\sloppy
+
+\date{} % No date
+
+\begin{document}
+\begin{center}
+    \includegraphics[width=0.2\textwidth]{logo.png} \\[1em] % Logo on top
+    {\LARGE \textbf{Phonaesthetics}}\\[0.5em]
+    {\large Predicting Song Success from Audio and Lyrics}\\[2em]
+    {\large Syed Muhammad Abuzar (21512421), Giacomo Bianchetti (21112755)}
+\end{center}
+
+\begin{abstract}
+We study multi-modal prediction of song popularity by combining structured Spotify audio features, raw audio, and lyrics.
+Starting from a large Spotify feature dataset (\(232{,}725\) tracks) \cite{kaggle_spotify_db}, we construct a verified multi-modal subset with \(5{,}906\) songs that have both audio and lyrics.
+We propose a multi-modal neural model that fuses (i) a CNN+Transformer audio encoder with channel attention, (ii) a Transformer-based lyrics encoder, (iii) a tabular feature encoder, and (iv) a genre embedding \cite{vaswani2017attention,hu2018squeeze}.
+To stabilize training on limited hardware and a relatively small multi-modal dataset, we apply regularization and optimization techniques including AdamW, warmup+cosine scheduling, EMA, mixup, and mixed precision \cite{loshchilov2019adamw,park2019specaugment,zhang2018mixup,pytorch}.
+On the held-out test set, the final model achieves \(R^2 \approx 0.29\) with MAE \(\approx 6.58\) and RMSE \(\approx 8.92\), outperforming simple feature-only baselines.
+We analyze error regimes, genre-specific performance, and uncertainty estimates, and we discuss limitations and future directions for improving both data coverage and model capacity.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Context}
+The success of a song is influenced by both its audio characteristics and lyrical content. Streaming platforms like Spotify provide detailed audio features (e.g., energy, valence, danceability), but lyrics also shape emotional impact and listener engagement. Understanding these combined factors can help artists, labels, and platforms make data-driven decisions.
+
+\subsection{Problem Statement}
+We aim to predict a song's performance by estimating its Spotify popularity score (0--100) using a combination of (i) Spotify-provided structured audio features, (ii) the song's raw audio signal, and (iii) the song's lyrics. The central challenge is to fuse heterogeneous modalities (time-series audio, unstructured text, and tabular features) into a single predictive model that generalizes to unseen songs.
+
+\subsection{Why this problem is relevant}
+Popularity prediction is relevant because it connects measurable musical characteristics to real-world listener reception. From a machine learning perspective, the task is a practical benchmark for multi-modal learning: each modality (audio features, audio signal, lyrics) contains different information, and a successful approach must learn which parts matter, when, and how they interact.
+
+\subsection{Objective}
+Our goal is to build a predictive system that, given a new song and its lyrics, estimates its popularity and related audio metrics. To do this, we will:
+\begin{itemize}
+    \item Collect Spotify audio features and download corresponding songs.
+    \item Scrape lyrics and textual features from sources like Genius, Lyrics.ovh, and MusicBrainz.
+    \item Combine audio and lyrical data to engineer features for modeling.
+    \item Train regression models for continuous outcomes (e.g., popularity, valence) and classification models for categorical insights (e.g., success tiers).
+    \item Evaluate the model's performance on unseen songs to assess predictive power.
+\end{itemize}
+
+\subsection{Contributions of this project}
+\begin{itemize}
+    \item A multi-modal dataset that links Spotify metadata/features, raw audio, and lyrics through track IDs.
+    \item A reproducible preprocessing pipeline that filters, validates, and standardizes audio and textual inputs.
+    \item A multi-modal deep learning model that combines audio, lyrics, and tabular features to predict popularity.
+    \item An evaluation pipeline producing quantitative metrics and diagnostic visualizations of errors and failure modes.
+\end{itemize}
+
+\clearpage
+\section{Dataset}
+
+\subsection{Data Sources}
+Data collection involved multiple sources to gather comprehensive information about each song:
+\begin{itemize}
+    \item \textbf{Kaggle dataset (SpotifyFeatures.csv)}: starting point for Spotify track metadata and audio features \cite{kaggle_spotify_db}. The Kaggle uploader states they collected $\sim$10,000 tracks per genre across 26 genres ($232{,}725$ tracks) by calling Spotify's audio-features endpoint \cite{spotify_audio_features}.
+    \item \textbf{Spotify Web API documentation}: used to interpret the semantics of the audio features and metadata \cite{spotify_audio_features}. The endpoint is now deprecated.
+    \item \textbf{Genius}: lyrics acquisition is performed by searching via the Genius API and scraping the lyrics from the returned song page HTML using BeautifulSoup (see \codepath{1.data-collection/lyrics_scraper.py}) \cite{genius,bs4}.
+    \item \textbf{YouTube}: raw audio acquisition uses a custom bulk downloader that queries YouTube via \texttt{yt-dlp} (search query: \texttt{ytsearch1:\{artist\} \{title\} official audio}) and extracts audio with FFmpeg \cite{ytdlp,ffmpeg}. An earlier downloader using \texttt{spotdl} was also prototyped (\codepath{1.data-collection/song-scrapper/scrapper.py}) \cite{spotdl}.
+\end{itemize}
+
+\subsection{Collection and aggregation}
+The collection pipeline begins from a large feature-only dataset and then incrementally joins modalities:
+\begin{itemize}
+    \item \textbf{Start from Kaggle}: $232{,}725$ tracks with Spotify audio features and metadata \cite{kaggle_spotify_db}.
+    \item \textbf{Lyrics acquisition}: for each track, search Genius and scrape the lyrics text; failures are logged (e.g., \codepath{1.data-collection/failed-songs.csv}).
+    \item \textbf{Audio acquisition}: download and extract audio to local files (MP3) using \texttt{yt-dlp}+\texttt{ffmpeg}; file naming is standardized to \texttt{Artist - Song.ext} for reliable matching.
+    \item \textbf{Multi-modal matching}: keep only tracks where all required components exist (tabular features, lyrics file, audio file) and where simple quality checks pass (e.g., lyrics not empty).
+\end{itemize}
+
+Our preprocessing pipeline (\texttt{3.preprocessing}) records the following counts:
+\begin{itemize}
+    \item \textbf{Raw feature-only dataset}: $232{,}725$ rows.
+    \item \textbf{Raw lyrics files found}: $24{,}905$.
+    \item \textbf{Raw audio files found}: $8{,}149$.
+    \item \textbf{Stage 1 (audio+lyrics+duration match)}: $12{,}717$ complete matches.
+    \item \textbf{Stage 2 (audio conversion and lyrics cleaning)}: $5{,}907$ audio files converted to WAV (22.05 kHz, mono).
+\end{itemize}
+
+For model training and evaluation, we use the fully verified multi-modal CSV:
+\codepath{0.dataset/processed/csv/final_verified_full_features.csv}, containing \textbf{5,906} songs with valid \texttt{audio\_path} and \texttt{lyrics\_path}.
+
+\subsection{Dataset schema}
+The training CSV contains 20 columns: identifiers/metadata, popularity target, 13 Spotify audio features, and file paths to audio and lyrics. Concretely:
+\begin{itemize}
+    \item \textbf{Identifiers/metadata}: \texttt{genre}, \texttt{artist\_name}, \texttt{track\_name}, \texttt{track\_id}
+    \item \textbf{Target}: \texttt{popularity} (0--100)
+    \item \textbf{Structured audio features}: \texttt{acousticness}, \texttt{danceability}, \texttt{duration\_ms}, \texttt{energy}, \texttt{instrumentalness}, \texttt{key}, \texttt{liveness}, \texttt{loudness}, \texttt{mode}, \texttt{speechiness}, \texttt{tempo}, \texttt{time\_signature}, \texttt{valence}
+    \item \textbf{Modal paths}: \texttt{audio\_path}, \texttt{lyrics\_path}
+\end{itemize}
+
+\subsection{Feature definitions (meaning of each feature)}
+Table~\ref{tab:features} summarizes the meaning of the structured features used for prediction. These features are provided by Spotify and are commonly used as proxies for perceptual musical properties.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Feature} & \textbf{Meaning (high-level)} \\
+\midrule
+acousticness & Probability the track is acoustic (0--1). \\
+danceability & Suitability for dancing (0--1), derived from tempo, rhythm stability, etc. \\
+energy & Perceptual intensity/activity (0--1), related to loudness and timbre. \\
+instrumentalness & Likelihood of no vocals (0--1). \\
+liveness & Likelihood the track was performed live (0--1). \\
+speechiness & Amount of spoken words (0--1). \\
+valence & Musical positiveness (0--1). \\
+loudness & Overall loudness in dB (typically negative). \\
+tempo & Estimated tempo in BPM. \\
+duration\_ms & Track duration in milliseconds. \\
+key & Musical key (categorical; mapped to pitch class 0--11). \\
+mode & Modality (Major/Minor; mapped to 1/0). \\
+time\_signature & Time signature (e.g., 4/4; mapped to numerator). \\
+\bottomrule
+\end{tabular}
+\caption{Structured Spotify features used for the popularity prediction task.}
+\label{tab:features}
+\end{table}
+
+\subsection{How features relate to one another}
+Exploratory analysis over the large feature dataset (232,725 tracks) reveals strong relationships between several features. Examples of strong correlations include:
+\begin{itemize}
+    \item \textbf{Energy vs. loudness}: strong positive correlation (approximately 0.82).
+    \item \textbf{Acousticness vs. energy}: strong negative correlation (approximately -0.73).
+    \item \textbf{Acousticness vs. loudness}: negative correlation (approximately -0.69).
+    \item \textbf{Danceability vs. valence}: moderate positive correlation (approximately 0.55).
+\end{itemize}
+These relationships matter because they introduce redundancy in the tabular features and motivate either regularized baselines (e.g., ridge regression) or feature-learning approaches that can down-weight correlated inputs.
+
+\subsection{Data quality}
+We tracked data quality issues during collection and preprocessing:
+\begin{itemize}
+    \item \textbf{Coverage}: lyrics and audio are available for only a subset of the full Spotify feature dataset, so the multi-modal training set is much smaller than the original feature-only pool.
+    \item \textbf{Duplicates}: the large dataset contains many duplicate tracks (e.g., re-uploads, compilations), requiring filtering/deduplication.
+    \item \textbf{Missing/invalid entries}: some rows have missing files or unusable lyrics content, which are removed during validation.
+    \item \textbf{Outliers}: certain continuous features (e.g., duration, loudness) contain outliers; these were monitored and filtered where needed.
+\end{itemize}
+
+\subsection{Preprocessing (high-level)}
+Our preprocessing steps (implemented in the \texttt{3.preprocessing} pipeline and the model dataset loader) include:
+\begin{itemize}
+    \item \textbf{Deduplication and filtering}: the original Kaggle dataset contains duplicates; we remove duplicates during preprocessing/verification (EDA found tens of thousands of duplicates in the raw feature dataset).
+    \item \textbf{Outlier filtering}: remove extremely long songs (default threshold 10 minutes) to avoid pathological inputs and stabilize training.
+    \item \textbf{Lyrics cleaning}: remove files with explicit ``[No Lyrics]'' markers or empty content; normalize whitespace and section headings.
+    \item \textbf{Audio standardization}: convert all audio to WAV (22.05 kHz, mono) using FFmpeg to make downstream mel-spectrogram extraction consistent.
+    \item \textbf{Mel-spectrogram extraction}: compute log-mel spectrograms (128 mel bins) and pad/truncate in time to a fixed frame budget (512 frames) for batching.
+    \item \textbf{Lyrics tokenization}: a word-level tokenizer builds a capped vocabulary (10,000 tokens) and pads/truncates lyrics to 256 tokens.
+    \item \textbf{Tabular feature handling}: keep the original 13 Spotify audio features (low dimensional) and parse categorical fields into numeric form where needed (key, mode, time signature).
+\end{itemize}
+
+\subsection{Why mel-spectrograms are used (signal representation theory)}
+Directly feeding raw waveforms to a model is possible, but it is data-hungry and expensive and was not possible on our limited GPU resources.
+Instead, we convert audio to a time--frequency representation that exposes musically relevant structure.
+At a high level, we:
+\begin{itemize}
+    \item Compute a short-time Fourier transform (STFT) over overlapping windows to obtain a magnitude spectrogram (energy vs. time and frequency) \cite{librosa}.
+    \item Apply a mel filterbank to compress the frequency axis into a perceptual scale (mel bins) \cite{stevens1937mel}. This emphasizes resolution where human hearing is more sensitive.
+    \item Apply log scaling to reduce dynamic range and make multiplicative changes (e.g., louder/quieter) more additive and easier for neural networks to model.
+\end{itemize}
+The result is a matrix \(\mathbf{M}\in\mathbb{R}^{B\times T}\) where \(B\) is the number of mel bins (we use \(B=128\)) and \(T\) is the number of time frames.
+We cap \(T\) (512 frames) by padding/truncation so batches have consistent shape and the model has a fixed compute budget.
+
+\subsection{Dimensionality reduction (considered but not used)}
+We initially implemented PCA reduction of the tabular features \cite{jolliffe2002pca} (see \codepath{3.preprocessing/output0/csv/reduction_report.json}) with 8 components capturing approximately 85.7\% of the variance on the full feature dataset. After deliberation, we decided \textbf{not} to use PCA for the popularity model because the original tabular dimensionality is small and keeping raw features improves interpretability.
+
+\clearpage
+\section{Models}
+
+\subsection{Baselines (feature-only)}
+To contextualize performance, we evaluate simple baselines using only the structured Spotify features (no audio signal, no lyrics):
+\begin{itemize}
+    \item \textbf{Mean predictor}: always predicts the mean popularity of the training set.
+    \item \textbf{Ridge regression}: a linear model with $\ell_2$ regularization to handle correlated features \cite{hoerl1970ridge}.
+\end{itemize}
+These baselines provide a lower bound and help quantify the added value of multi-modal learning.
+
+\subsection{Multi-modal popularity predictor (our main model)}
+Our main model predicts popularity from \textbf{audio + lyrics + structured features + genre}. It is implemented in \codepath{4.models/popularity_prediction/model.py} and contains \textbf{120,286,159} trainable parameters. At a high level:
+\begin{itemize}
+    \item \textbf{Audio encoder}: mel-spectrogram $\rightarrow$ CNN feature extractor with Squeeze-and-Excitation (SE) channel attention, followed by a Transformer encoder and self-attention pooling. Data augmentation uses SpecAugment-like time/frequency masking.
+    \item \textbf{Text encoder}: word embedding + learnable positional embeddings, followed by a Transformer encoder and self-attention pooling to produce a global lyrics representation.
+    \item \textbf{Feature encoder}: a small residual MLP processes the 13 structured Spotify audio features and learns a soft importance weight per feature.
+    \item \textbf{Genre encoder}: a genre embedding (learned) provides a categorical prior that helps the model specialize per musical domain.
+    \item \textbf{Fusion}: bidirectional cross-attention (audio attends to text; text attends to audio) plus modality-specific gating, then an MLP to produce a fused representation.
+    \item \textbf{Prediction head}: a deep MLP produces both a mean popularity estimate and a variance estimate, enabling uncertainty-aware regression via Gaussian negative log-likelihood.
+\end{itemize}
+
+\subsection{Theory: why attention and cross-modal fusion}
+Our setting is inherently multi-modal: each modality contains partial information about popularity.
+The goal of fusion is to learn \emph{when} to trust each modality and \emph{how} to combine them.
+
+\textbf{Self-attention (within a modality).}
+Transformers model long-range dependencies by letting each time step (audio frame) or token (lyrics word) attend to all others \cite{vaswani2017attention}.
+This is useful for music because salient cues (a chorus, a drop, or a lyrical hook) can occur anywhere in the clip, not just locally.
+After the Transformer, we use self-attention pooling to form a single fixed-length vector by learning weights over the sequence, i.e., the model learns which frames/tokens matter most for predicting popularity.
+
+\textbf{Cross-attention (between modalities).}
+Audio and lyrics can explain different aspects of popularity (e.g., production energy vs. emotional content).
+Cross-attention allows an audio summary to query the lyric sequence (and vice versa), so the model can align cues across modalities.
+For example, the model can learn to emphasize lyrical regions corresponding to a chorus when the audio indicates a chorus-like structure.
+
+\textbf{Gating.}
+Not all modalities are equally informative for every song (e.g., instrumental tracks vs. vocal-heavy tracks).
+The gating layers learn soft weights that can down-weight unreliable or uninformative modality embeddings on a per-sample basis.
+
+\subsection{Theory: uncertainty-aware regression}
+Popularity is noisy: two similar songs can receive different popularity outcomes due to factors not present in the inputs (marketing, timing, playlist exposure, etc.).
+To reflect this, the model predicts both a mean \(\mu\) and a variance \(\sigma^2\) for each song.
+This follows the general idea of heteroscedastic uncertainty modeling in deep learning \cite{kendall2017uncertainties}.
+Training includes a Gaussian negative log-likelihood term:
+\[
+\mathcal{L}_{\text{NLL}} = \tfrac{1}{2}\log(\sigma^2) + \tfrac{(y-\mu)^2}{2\sigma^2}.
+\]
+This encourages the model to output higher uncertainty on examples where the error is inherently harder to reduce, and it enables the evaluation plots that study calibration and error-vs-uncertainty behavior.
+
+\subsection{Training configuration and regularization}
+The final popularity model (experiment\_2) was trained with:
+\begin{itemize}
+    \item \textbf{Optimization}: AdamW (weight decay 0.01), learning rate $3\cdot 10^{-4}$ \cite{loshchilov2019adamw}, gradient clipping 1.0 \cite{pascanu2013rnn}.
+    \item \textbf{Schedule}: 5-epoch warmup \cite{goyal2017warmup} + cosine annealing \cite{loshchilov2017sgdr}.
+    \item \textbf{Stability}: exponential moving average (EMA) of weights with decay 0.999 \cite{polyak1992averaging}.
+    \item \textbf{Regularization}: dropout 0.2 \cite{srivastava2014dropout}, label smoothing (0.1) for MSE \cite{szegedy2016labelsmooth}, mixup ($\alpha=0.2$) \cite{zhang2018mixup}, and SpecAugment for audio \cite{park2019specaugment}.
+    \item \textbf{Mixed precision}: AMP enabled to reduce memory footprint and speed up training \cite{pytorch}.
+    \item \textbf{Early stopping}: patience 15 epochs \cite{prechelt1998earlystopping}.
+\end{itemize}
+These choices were motivated by the relatively small final multi-modal dataset (5,906 songs) compared to the model capacity; stronger regularization and stabilized optimization were necessary to prevent overfitting.
+
+\subsection{Why these training techniques help (practical theory)}
+\textbf{Warmup + cosine schedule:} warmup prevents unstable early updates when gradients are large; cosine decay gradually lowers the step size to refine the solution.
+\textbf{EMA:} averaging weights over training steps reduces variance and often improves generalization, especially when validation signals are noisy.
+\textbf{Mixup:} forms synthetic training examples by convexly mixing two samples and their targets; this encourages smoother functions and reduces overconfidence on small datasets.
+\textbf{SpecAugment:} masks time/frequency regions of the mel-spectrogram, forcing robustness to missing spectral details and reducing overfitting to spurious patterns.
+\textbf{Dropout + weight decay:} penalize overly complex solutions and co-adaptation of features, which is important given our model size.
+\textbf{AMP:} mixed precision reduces memory use, allowing training with larger models/batches within limited GPU resources.
+
+\subsection{Exploratory model: conditional music generation}
+We also prototyped a conditional music generation model (\codepath{4.models/generation}) based on a conditional U-Net-like architecture over mel-spectrograms, conditioned on lyrics and tabular features. Due to limited training resources and the complexity of generative modeling, the generated samples were not of sufficient quality; the project therefore focuses primarily on the popularity prediction task while keeping the generation code for completeness.
+
+\clearpage
+\section{Results and analysis}
+
+\subsection{Evaluation protocol}
+We split \codepath{final_verified_full_features.csv} into train/validation/test (80/10/10) using a fixed seed. All reported metrics are computed on the held-out test set (approximately 590 songs).
+
+\subsection{Quantitative results}
+Table~\ref{tab:results} summarizes test performance. The multi-modal model substantially outperforms feature-only baselines.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Model} & \textbf{R$^2$} & \textbf{MAE} & \textbf{RMSE} \\
+\midrule
+Mean predictor (features only) & -0.002 & 8.15 & 10.61 \\
+Ridge regression (features only) & 0.027 & 8.15 & 10.46 \\
+Multi-modal model (audio+lyrics+features+genre) & 0.292 & 6.58 & 8.92 \\
+\bottomrule
+\end{tabular}
+\caption{Test set results (popularity on 0--100 scale). Baselines are feature-only and computed using the same split strategy (torch \texttt{random\_split} with seed 42). Multi-modal results are from the experiment\_2 training report.}
+\label{tab:results}
+\end{table}
+
+\textbf{Note on MAPE:} the popularity target includes zeros, so percentage-based metrics can explode and are not reliable here. We therefore emphasize MAE/RMSE and error-threshold metrics (e.g., within $\pm 5$ points).
+
+\subsection{Interpreting the metrics (theory)}
+\textbf{MAE/RMSE:} MAE measures the typical absolute error in popularity points; RMSE penalizes large errors more strongly and is sensitive to hard outliers.
+\textbf{\(R^2\):} measures how much variance in popularity is explained relative to predicting the mean. On difficult/noisy targets, simple models can yield small or even negative \(R^2\), while improvements reflect learning non-trivial structure.
+\textbf{Within $\pm k$:} complements averages by describing practical usefulness (e.g., how often we are within 5 or 10 popularity points).
+
+\subsection{Error regimes and failure cases}
+Our evaluation shows:
+\begin{itemize}
+    \item \textbf{Within-threshold accuracy}: approximately 52\% of predictions fall within $\pm 5$ popularity points, and 83\% within $\pm 10$.
+    \item \textbf{Large errors}: the worst overestimate is roughly +53 points, and the worst underestimate roughly -31 points, indicating some songs are difficult to predict from available signals.
+\end{itemize}
+The provided diagnostic plots (predicted vs. actual, residuals, error distributions, genre breakdown, and uncertainty analysis) help identify where the model performs well or poorly.
+
+\subsection{Limitations (what the model cannot capture)}
+Even with multi-modal inputs, popularity depends on external factors not present in the data (release timing, marketing budget, social media virality, playlist placement, etc.).
+This creates an intrinsic noise floor: the model can learn correlations, but it cannot fully explain all variance in popularity.
+Additionally, our multi-modal subset is much smaller than the feature-only dataset, and this limits the effective capacity we can use without overfitting.
+
+\subsection{Visualizations}
+This project includes both EDA figures (computed over the large feature dataset) and training/evaluation diagnostics for the final popularity model.
+
+\textbf{How to read the figures.}
+The EDA plots provide context about feature distributions and relationships in the large feature dataset. The training plots show optimization behavior and potential overfitting. The evaluation plots focus on predictive accuracy, error structure, genre-level behavior, and uncertainty quality.
+
+\clearpage
+\textbf{EDA (feature dataset):}
+\par
+\textit{Interpretation:} These plots summarize global statistical patterns in Spotify's engineered features. They help motivate why regularization is needed (correlated inputs) and what ranges the model must handle (e.g., heavy-tailed durations).
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{eda/output_raw/figures/correlation_heatmap.png}
+\caption{Correlation heatmap for Spotify audio features (feature dataset). Strong correlations (e.g., energy vs loudness) indicate redundant signals that can confuse unregularized models.}
+\label{fig:eda_corr}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{eda/output_raw/figures/genre_top_20.png}
+\caption{Top genres in the feature dataset. This motivates including genre as a categorical input because ``what is popular'' can differ by genre.}
+\label{fig:eda_genres}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{eda/output_raw/figures/duration_distribution.png}
+\caption{Track duration distribution. Very long tracks are outliers; we filter extreme durations during preprocessing to stabilize training and audio windowing.}
+\label{fig:eda_duration}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{eda/output_raw/figures/time_signature_distribution.png}
+\caption{Time signature distribution. Most tracks are 4/4, so this feature is informative but imbalanced.}
+\label{fig:eda_timesig}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{eda/output_raw/figures/valence_vs_danceability_density.png}
+\caption{Joint distribution of valence and danceability. The diagonal structure reflects a positive association: more danceable songs tend to have higher valence.}
+\label{fig:eda_val_dance}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{eda/output_raw/figures/tempo_vs_energy.png}
+\caption{Relationship between tempo and energy. This plot shows that tempo alone does not determine perceived energy, motivating audio/lyrics modalities beyond simple tabular inputs.}
+\label{fig:eda_tempo_energy}
+\end{figure}
+
+\clearpage
+\textbf{Final model (experiment\_2) diagnostics:}
+\par
+\textit{Interpretation:} These plots describe training dynamics (convergence and generalization) and internal signals (feature importance) for the final architecture.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/training_progress.png}
+\caption{Training curves (loss/metrics over epochs). We monitor validation loss/R$^2$ for early stopping and detect overfitting when training continues to improve but validation saturates.}
+\label{fig:train_progress}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/final_training_results.png}
+\caption{Final training and test metrics summary for experiment\_2. This summarizes the best validation checkpoint and the resulting test-set performance.}
+\label{fig:final_results}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/predictions_analysis.png}
+\caption{Predicted vs. actual popularity and residual diagnostics. The scatter should align to the diagonal; structure in residuals indicates regimes the model struggles with (e.g., very high popularity).}
+\label{fig:pred_analysis}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/uncertainty_calibration.png}
+\caption{Uncertainty calibration and reliability analysis. We check whether higher predicted variance corresponds to larger absolute errors and whether uncertainty is well-calibrated.}
+\label{fig:uncal}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/feature_importance.png}
+\caption{Learned feature importance weights from the structured-feature encoder. This gives a simple interpretability view: which Spotify features the model relies on most.}
+\label{fig:feat_importance}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/feature_correlations.png}
+\caption{Correlations between structured features in the training dataset. Correlated features motivate ridge baselines and regularization in the neural model.}
+\label{fig:feat_corr}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/feature_distributions.png}
+\caption{Feature distributions in the training dataset. Skewed distributions and bounded variables (0--1) influence normalization and loss scaling choices.}
+\label{fig:feat_dist}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/visualizations/popularity_analysis.png}
+\caption{Popularity distribution and related statistics in the final multi-modal dataset. Note the presence of zeros; this makes MAPE unreliable and motivates MAE/RMSE reporting.}
+\label{fig:pop_dist}
+\end{figure}
+
+\clearpage
+\textbf{Model evaluation plots (experiment\_2, checkpoint evaluation):}
+\par
+\textit{Interpretation:} These plots are produced by the evaluation pipeline and focus on model behavior on held-out data: overall accuracy, residual structure, genre-specific performance, and whether uncertainty is informative.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/checkpoints/evaluation/predictions_vs_actuals.png}
+\caption{Predictions vs. actuals (test set). Deviations from the diagonal reflect systematic biases (e.g., compression of extremes).}
+\label{fig:eval_pred_vs_actual}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/checkpoints/evaluation/residual_analysis.png}
+\caption{Residual analysis. We inspect whether residuals are centered around zero and whether variance changes across the popularity range (heteroscedasticity).}
+\label{fig:eval_residuals}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/checkpoints/evaluation/error_distribution.png}
+\caption{Error distribution. Heavy tails indicate a small number of very hard examples; we report ``within $\pm$k'' metrics to complement averages.}
+\label{fig:eval_err_dist}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/checkpoints/evaluation/genre_performance.png}
+\caption{Performance by genre. This identifies regimes where the model performs well/poorly, often reflecting dataset imbalance and genre-specific popularity dynamics.}
+\label{fig:eval_genre}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{4.models/popularity_prediction/outputs/experiment_2/checkpoints/evaluation/uncertainty_analysis.png}
+\caption{Uncertainty analysis. We check whether predicted uncertainty correlates with absolute error and whether uncertain predictions can be flagged for human review.}
+\label{fig:eval_uncertainty}
+\end{figure}
+
+\clearpage
+\section{Ethical and legal aspects}
+Several ethical and legal considerations were addressed throughout this project:
+
+\textbf{Copyright and intellectual property}:
+\begin{itemize}
+    \item Audio files were downloaded for research purposes only. No audio is redistributed.
+    \item Lyrics were collected from publicly available sources for research/educational purposes and are not redistributed.
+    \item Spotify's documentation includes an important policy note that Spotify content may not be used to train machine learning models \cite{spotify_audio_features}. In our pipeline, we do not ingest Spotify-hosted audio; audio inputs are sourced separately (via YouTube downloads) and are still subject to their own terms and licensing constraints.
+    \item Downloading audio from YouTube may violate YouTube's Terms of Service; our downloader explicitly warns about this and is intended only for educational/personal research use.
+\end{itemize}
+
+\textbf{Data privacy}:
+\begin{itemize}
+    \item The dataset contains only public information (song metadata, features, lyrics). No personal user data was collected.
+\end{itemize}
+
+\textbf{Model deployment considerations}:
+\begin{itemize}
+    \item Any future deployment of the trained model for commercial purposes would require proper licensing agreements with content providers.
+    \item This project is intended for educational/research use only.
+\end{itemize}
+
+\clearpage
+\section{Conclusion}
+We developed an end-to-end pipeline for multi-modal popularity prediction that starts from a large feature-only Spotify dataset, adds lyrics and audio, and filters to a verified set of \(5{,}906\) songs with complete modalities.
+We then trained a multi-modal neural model that combines audio, lyrics, structured features, and genre information using attention-based fusion and uncertainty estimation.
+Because our compute resources were limited, we trained and tuned the model to the best of our ability by emphasizing stability and regularization (warmup+cosine learning rate schedule, EMA, mixup, SpecAugment, dropout, and AMP).
+The final model improves meaningfully over feature-only baselines, while the evaluation plots highlight both strong regimes and failure cases where popularity is difficult to infer from content alone.
+
+\section{Future work}
+There are several practical directions to improve both predictive performance and scientific coverage:
+\begin{itemize}
+    \item \textbf{Larger and cleaner multi-modal dataset}: improve lyrics coverage by collecting from a wider array of sources (beyond Genius) and improving matching robustness; increase audio coverage so more tracks have complete modalities.
+    \item \textbf{Higher-quality audio representation}: use higher-resolution mel-spectrograms (more \texttt{mel\_bins}), longer windows or multi-segment sampling, and higher-quality audio downloads where legally and practically possible.
+    \item \textbf{More compute / larger models}: train larger or better-regularized models, and run systematic hyperparameter searches once hardware constraints are relaxed.
+    \item \textbf{Ablations and interpretability}: add audio-only/lyrics-only/feature-only neural ablations, feature impact analysis, and qualitative case studies of success/failure examples.
+    \item \textbf{Generalization studies}: evaluate robustness across genres, time periods, and artist popularity regimes; consider cross-validation or repeated splits to quantify uncertainty in reported metrics.
+\end{itemize}
+
+\section{References}
+\begin{thebibliography}{25}
+\bibitem{kaggle_spotify_db}
+Zaheen Hamidani, \emph{Ultimate Spotify Tracks DB} (Kaggle dataset). \url{https://www.kaggle.com/datasets/zaheenhamidani/ultimate-spotify-tracks-db}
+
+\bibitem{spotify_audio_features}
+Spotify, \emph{Web API --- Get Track's Audio Features} (deprecated endpoint; includes feature definitions and policy note). \url{https://developer.spotify.com/documentation/web-api/reference/get-audio-features}
+
+\bibitem{genius}
+Genius, \emph{Genius API documentation}. \url{https://docs.genius.com/}
+
+\bibitem{vaswani2017attention}
+Ashish Vaswani et al., \emph{Attention Is All You Need}. NeurIPS 2017. \url{https://arxiv.org/abs/1706.03762}
+
+\bibitem{hu2018squeeze}
+Jie Hu, Li Shen, and Gang Sun, \emph{Squeeze-and-Excitation Networks}. CVPR 2018. \url{https://arxiv.org/abs/1709.01507}
+
+\bibitem{park2019specaugment}
+Daniel S. Park et al., \emph{SpecAugment: A Simple Data Augmentation Method for Automatic Speech Recognition}. Interspeech 2019. \url{https://arxiv.org/abs/1904.08779}
+
+\bibitem{zhang2018mixup}
+Hongyi Zhang et al., \emph{mixup: Beyond Empirical Risk Minimization}. ICLR 2018. \url{https://arxiv.org/abs/1710.09412}
+
+\bibitem{loshchilov2019adamw}
+Ilya Loshchilov and Frank Hutter, \emph{Decoupled Weight Decay Regularization}. ICLR 2019. \url{https://arxiv.org/abs/1711.05101}
+
+\bibitem{pytorch}
+PyTorch contributors, \emph{PyTorch}. \url{https://pytorch.org/}
+
+\bibitem{librosa}
+Brian McFee et al., \emph{librosa: Audio and music signal analysis in Python}. \url{https://librosa.org/}
+
+\bibitem{bs4}
+Leonard Richardson, \emph{Beautiful Soup 4 Documentation}. \url{https://www.crummy.com/software/BeautifulSoup/bs4/doc/}
+
+\bibitem{stevens1937mel}
+S. S. Stevens, J. Volkmann, and E. B. Newman, \emph{A Scale for the Measurement of the Psychological Magnitude Pitch}. Journal of the Acoustical Society of America, 1937.
+
+\bibitem{jolliffe2002pca}
+I. T. Jolliffe, \emph{Principal Component Analysis} (2nd ed.). Springer, 2002.
+
+\bibitem{hoerl1970ridge}
+A. E. Hoerl and R. W. Kennard, \emph{Ridge Regression: Biased Estimation for Nonorthogonal Problems}. Technometrics, 1970.
+
+\bibitem{kendall2017uncertainties}
+Alex Kendall and Yarin Gal, \emph{What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision?} NeurIPS 2017. \url{https://arxiv.org/abs/1703.04977}
+
+\bibitem{pascanu2013rnn}
+Razvan Pascanu, Tomas Mikolov, and Yoshua Bengio, \emph{On the difficulty of training Recurrent Neural Networks}. ICML 2013. \url{https://arxiv.org/abs/1211.5063}
+
+\bibitem{goyal2017warmup}
+Priya Goyal et al., \emph{Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour}. arXiv 2017. \url{https://arxiv.org/abs/1706.02677}
+
+\bibitem{loshchilov2017sgdr}
+Ilya Loshchilov and Frank Hutter, \emph{SGDR: Stochastic Gradient Descent with Warm Restarts}. arXiv 2017. \url{https://arxiv.org/abs/1608.03983}
+
+\bibitem{polyak1992averaging}
+Boris T. Polyak and Anatoli B. Juditsky, \emph{Acceleration of Stochastic Approximation by Averaging}. SIAM Journal on Control and Optimization, 1992.
+
+\bibitem{srivastava2014dropout}
+Nitish Srivastava et al., \emph{Dropout: A Simple Way to Prevent Neural Networks from Overfitting}. JMLR, 2014. \url{https://jmlr.org/papers/v15/srivastava14a.html}
+
+\bibitem{szegedy2016labelsmooth}
+Christian Szegedy et al., \emph{Rethinking the Inception Architecture for Computer Vision}. CVPR 2016. \url{https://arxiv.org/abs/1512.00567}
+
+\bibitem{prechelt1998earlystopping}
+Lutz Prechelt, \emph{Early Stopping --- But When?} In Neural Networks: Tricks of the Trade, 1998.
+
+\bibitem{ytdlp}
+\texttt{yt-dlp}, \emph{A feature-rich command-line audio/video downloader}. \url{https://github.com/yt-dlp/yt-dlp}
+
+\bibitem{ffmpeg}
+FFmpeg, \emph{FFmpeg multimedia framework}. \url{https://ffmpeg.org/}
+
+\bibitem{spotdl}
+\texttt{spotdl}, \emph{Download Spotify tracks from YouTube}. \url{https://github.com/spotDL/spotify-downloader}
+\end{thebibliography}
+
+\end{document}

@@ -15,3 +15,5 @@ __pycache__
 *.wmv
 */target/
 *.md
+5.visual
+*.log

@@ -1,0 +1,118 @@
+================================================================================================================================================================
+Layer (type (var_name))                                      Input Shape               Output Shape              Param #                   Trainable
+================================================================================================================================================================
+PopularityPredictionModel (PopularityPredictionModel)        [2, 128, 512]             [2, 256]                  --                        True
+├─AudioEncoder (audio_encoder)                               [2, 128, 512]             [2, 256]                  --                        True
+│    └─SpecAugment (augment)                                 [2, 128, 512]             [2, 128, 512]             --                        --
+│    └─Sequential (conv_layers)                              [2, 1, 128, 512]          [2, 512, 8, 64]           --                        True
+│    │    └─ConvBlock (0)                                    [2, 1, 128, 512]          [2, 64, 128, 512]         38,592                    True
+│    │    └─MaxPool2d (1)                                    [2, 64, 128, 512]         [2, 64, 64, 256]          --                        --
+│    │    └─Dropout2d (2)                                    [2, 64, 64, 256]          [2, 64, 64, 256]          --                        --
+│    │    └─ConvBlock (3)                                    [2, 64, 64, 256]          [2, 128, 64, 256]         232,576                   True
+│    │    └─MaxPool2d (4)                                    [2, 128, 64, 256]         [2, 128, 32, 128]         --                        --
+│    │    └─Dropout2d (5)                                    [2, 128, 32, 128]         [2, 128, 32, 128]         --                        --
+│    │    └─ConvBlock (6)                                    [2, 128, 32, 128]         [2, 256, 32, 128]         928,000                   True
+│    │    └─MaxPool2d (7)                                    [2, 256, 32, 128]         [2, 256, 16, 64]          --                        --
+│    │    └─Dropout2d (8)                                    [2, 256, 16, 64]          [2, 256, 16, 64]          --                        --
+│    │    └─ConvBlock (9)                                    [2, 256, 16, 64]          [2, 512, 16, 64]          3,707,392                 True
+│    │    └─AdaptiveAvgPool2d (10)                           [2, 512, 16, 64]          [2, 512, 8, 64]           --                        --
+│    └─Sequential (proj)                                     [2, 64, 4096]             [2, 64, 256]              --                        True
+│    │    └─Linear (0)                                       [2, 64, 4096]             [2, 64, 256]              1,048,832                 True
+│    │    └─LayerNorm (1)                                    [2, 64, 256]              [2, 64, 256]              512                       True
+│    │    └─Dropout (2)                                      [2, 64, 256]              [2, 64, 256]              --                        --
+│    └─Dropout (dropout)                                     [2, 64, 256]              [2, 64, 256]              --                        --
+│    └─TransformerEncoder (transformer)                      [2, 64, 256]              [2, 64, 256]              --                        True
+│    │    └─ModuleList (layers)                              --                        --                        3,159,040                 True
+│    └─LayerNorm (norm)                                      [2, 64, 256]              [2, 64, 256]              512                       True
+│    └─SelfAttentionPooling (pooling)                        [2, 64, 256]              [2, 256]                  --                        True
+│    │    └─Sequential (attention)                           [2, 64, 256]              [2, 64, 1]                33,024                    True
+├─TextEncoder (text_encoder)                                 [2, 256]                  [2, 256]                  65,536                    True
+│    └─Embedding (embedding)                                 [2, 256]                  [2, 256, 256]             2,560,000                 True
+│    └─Dropout (embed_dropout)                               [2, 256, 256]             [2, 256, 256]             --                        --
+│    └─Sequential (proj)                                     [2, 256, 256]             [2, 256, 256]             --                        True
+│    │    └─Linear (0)                                       [2, 256, 256]             [2, 256, 256]             65,792                    True
+│    │    └─LayerNorm (1)                                    [2, 256, 256]             [2, 256, 256]             512                       True
+│    └─Dropout (dropout)                                     [2, 256, 256]             [2, 256, 256]             --                        --
+│    └─TransformerEncoder (transformer)                      [2, 256, 256]             [2, 256, 256]             --                        True
+│    │    └─ModuleList (layers)                              --                        --                        3,159,040                 True
+│    └─LayerNorm (norm)                                      [2, 256, 256]             [2, 256, 256]             512                       True
+│    └─SelfAttentionPooling (pooling)                        [2, 256, 256]             [2, 256]                  --                        True
+│    │    └─Sequential (attention)                           [2, 256, 256]             [2, 256, 1]               33,024                    True
+├─GenreEncoder (genre_encoder)                               [2]                       [2, 256]                  --                        True
+│    └─Embedding (embedding)                                 [2]                       [2, 256]                  3,072                     True
+│    └─LayerNorm (norm)                                      [2, 256]                  [2, 256]                  512                       True
+│    └─Dropout (dropout)                                     [2, 256]                  [2, 256]                  --                        --
+├─FeatureEncoder (feature_encoder)                           [2, 13]                   [2, 256]                  13                        True
+│    └─Sequential (input_proj)                               [2, 13]                   [2, 256]                  --                        True
+│    │    └─Linear (0)                                       [2, 13]                   [2, 256]                  3,584                     True
+│    │    └─LayerNorm (1)                                    [2, 256]                  [2, 256]                  512                       True
+│    │    └─GELU (2)                                         [2, 256]                  [2, 256]                  --                        --
+│    │    └─Dropout (3)                                      [2, 256]                  [2, 256]                  --                        --
+│    └─ModuleList (res_blocks)                               --                        --                        (recursive)               True
+│    │    └─Sequential (0)                                   [2, 256]                  [2, 256]                  132,608                   True
+│    └─GELU (act)                                            [2, 256]                  [2, 256]                  --                        --
+│    └─ModuleList (res_blocks)                               --                        --                        (recursive)               True
+│    │    └─Sequential (1)                                   [2, 256]                  [2, 256]                  132,608                   True
+│    └─GELU (act)                                            [2, 256]                  [2, 256]                  --                        --
+├─MultiModalFusion (fusion)                                  [2, 256]                  [2, 256]                  --                        True
+│    └─CrossModalAttention (audio_text_attn)                 [2, 256]                  [2, 256]                  --                        True
+│    │    └─MultiheadAttention (attention)                   [2, 1, 256]               [2, 1, 256]               263,168                   True
+│    │    └─Dropout (dropout)                                [2, 1, 256]               [2, 1, 256]               --                        --
+│    │    └─LayerNorm (norm1)                                [2, 1, 256]               [2, 1, 256]               512                       True
+│    │    └─Sequential (ffn)                                 [2, 1, 256]               [2, 1, 256]               262,912                   True
+│    │    └─LayerNorm (norm2)                                [2, 1, 256]               [2, 1, 256]               512                       True
+│    └─CrossModalAttention (text_audio_attn)                 [2, 256]                  [2, 256]                  --                        True
+│    │    └─MultiheadAttention (attention)                   [2, 1, 256]               [2, 1, 256]               263,168                   True
+│    │    └─Dropout (dropout)                                [2, 1, 256]               [2, 1, 256]               --                        --
+│    │    └─LayerNorm (norm1)                                [2, 1, 256]               [2, 1, 256]               512                       True
+│    │    └─Sequential (ffn)                                 [2, 1, 256]               [2, 1, 256]               262,912                   True
+│    │    └─LayerNorm (norm2)                                [2, 1, 256]               [2, 1, 256]               512                       True
+│    └─Sequential (audio_gate)                               [2, 256]                  [2, 256]                  --                        True
+│    │    └─Linear (0)                                       [2, 256]                  [2, 256]                  65,792                    True
+│    │    └─Sigmoid (1)                                      [2, 256]                  [2, 256]                  --                        --
+│    └─Sequential (text_gate)                                [2, 256]                  [2, 256]                  --                        True
+│    │    └─Linear (0)                                       [2, 256]                  [2, 256]                  65,792                    True
+│    │    └─Sigmoid (1)                                      [2, 256]                  [2, 256]                  --                        --
+│    └─Sequential (feature_gate)                             [2, 256]                  [2, 256]                  --                        True
+│    │    └─Linear (0)                                       [2, 256]                  [2, 256]                  65,792                    True
+│    │    └─Sigmoid (1)                                      [2, 256]                  [2, 256]                  --                        --
+│    └─Sequential (genre_gate)                               [2, 256]                  [2, 256]                  --                        True
+│    │    └─Linear (0)                                       [2, 256]                  [2, 256]                  65,792                    True
+│    │    └─Sigmoid (1)                                      [2, 256]                  [2, 256]                  --                        --
+│    └─Sequential (fusion)                                   [2, 1024]                 [2, 256]                  --                        True
+│    │    └─Linear (0)                                       [2, 1024]                 [2, 512]                  524,800                   True
+│    │    └─LayerNorm (1)                                    [2, 512]                  [2, 512]                  1,024                     True
+│    │    └─GELU (2)                                         [2, 512]                  [2, 512]                  --                        --
+│    │    └─Dropout (3)                                      [2, 512]                  [2, 512]                  --                        --
+│    │    └─Linear (4)                                       [2, 512]                  [2, 256]                  131,328                   True
+│    │    └─LayerNorm (5)                                    [2, 256]                  [2, 256]                  512                       True
+│    │    └─Dropout (6)                                      [2, 256]                  [2, 256]                  --                        --
+├─PopularityPredictor (predictor)                            [2, 256]                  [2, 1]                    --                        True
+│    └─Sequential (head)                                     [2, 256]                  [2, 64]                   --                        True
+│    │    └─Linear (0)                                       [2, 256]                  [2, 256]                  65,792                    True
+│    │    └─LayerNorm (1)                                    [2, 256]                  [2, 256]                  512                       True
+│    │    └─GELU (2)                                         [2, 256]                  [2, 256]                  --                        --
+│    │    └─Dropout (3)                                      [2, 256]                  [2, 256]                  --                        --
+│    │    └─Linear (4)                                       [2, 256]                  [2, 128]                  32,896                    True
+│    │    └─LayerNorm (5)                                    [2, 128]                  [2, 128]                  256                       True
+│    │    └─GELU (6)                                         [2, 128]                  [2, 128]                  --                        --
+│    │    └─Dropout (7)                                      [2, 128]                  [2, 128]                  --                        --
+│    │    └─Linear (8)                                       [2, 128]                  [2, 64]                   8,256                     True
+│    │    └─LayerNorm (9)                                    [2, 64]                   [2, 64]                   128                       True
+│    │    └─GELU (10)                                        [2, 64]                   [2, 64]                   --                        --
+│    │    └─Dropout (11)                                     [2, 64]                   [2, 64]                   --                        --
+│    └─Linear (mean_head)                                    [2, 64]                   [2, 1]                    65                        True
+│    └─Sequential (var_head)                                 [2, 64]                   [2, 1]                    --                        True
+│    │    └─Linear (0)                                       [2, 64]                   [2, 1]                    65                        True
+│    │    └─Softplus (1)                                     [2, 1]                    [2, 1]                    --                        --
+================================================================================================================================================================
+Total params: 17,388,815
+Trainable params: 17,388,815
+Non-trainable params: 0
+Total mult-adds (Units.GIGABYTES): 27.53
+================================================================================================================================================================
+Input size (MB): 0.53
+Forward/backward pass size (MB): 797.48
+Params size (MB): 58.77
+Estimated Total Size (MB): 856.77
+================================================================================================================================================================

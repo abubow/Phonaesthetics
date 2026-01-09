@@ -326,7 +326,7 @@ fn stage1_filter_multimodal(
     for i in 0..5.min(original_rows) {
         let artist = extract_string_value(artist_col.get(i)?);
         let track = extract_string_value(track_col.get(i)?);
-        let key = format!("{} - {}", artist.trim(), track.trim());
+        let key = format!("{}-{}", artist.trim(), track.trim());
         let normalized_key = normalize_key(&key);
         println!("    CSV: {} -> {}", key, normalized_key);
     }
@@ -340,7 +340,7 @@ fn stage1_filter_multimodal(
             _ => 0,
         };
         
-        let key = format!("{} - {}", artist.trim(), track.trim());
+        let key = format!("{}-{}", artist.trim(), track.trim());
         let normalized_key = normalize_key(&key);
         
         // Check if we have audio, lyrics, and duration is acceptable
@@ -376,7 +376,7 @@ fn stage1_filter_multimodal(
     let filtered_csv = csv_out_dir.join("filtered.csv");
     let mut writer = File::create(&filtered_csv)?;
     CsvWriter::new(&mut writer).finish(&mut filtered_df.clone())?;
-    println!("\n✓ Saved filtered CSV: {} ({} rows)", filtered_csv.display(), matched);
+    println!("\nSaved filtered CSV: {} ({} rows)", filtered_csv.display(), matched);
     
     // Copy audio files
     println!("\nCopying audio files...");
@@ -441,7 +441,7 @@ fn stage2_convert_and_clean(
     for i in 0..df.height() {
         let artist = extract_string_value(artist_col.get(i)?);
         let track = extract_string_value(track_col.get(i)?);
-        let key = format!("{} - {}", artist.trim(), track.trim());
+        let key = format!("{}-{}", artist.trim(), track.trim());
         let normalized_key = normalize_key(&key);
         
         // Find audio file
@@ -487,7 +487,7 @@ fn stage2_convert_and_clean(
     for i in 0..df.height() {
         let artist = extract_string_value(artist_col.get(i)?);
         let track = extract_string_value(track_col.get(i)?);
-        let key = format!("{} - {}", artist.trim(), track.trim());
+        let key = format!("{}-{}", artist.trim(), track.trim());
         let normalized_key = normalize_key(&key);
         
         if entries_to_keep.contains(&normalized_key) {
@@ -508,7 +508,7 @@ fn stage2_convert_and_clean(
     let mut writer = File::create(&final_csv)?;
     CsvWriter::new(&mut writer).finish(&mut final_df)?;
     
-    println!("✓ Final dataset: {} entries", kept_rows);
+    println!("Final dataset: {} entries", kept_rows);
     
     Ok(ConversionStats {
         audio_converted,
@@ -560,7 +560,7 @@ fn stage3_reduce_dimensions(
     let mut writer = File::create(&output_csv)?;
     CsvWriter::new(&mut writer).finish(&mut reduced_df)?;
     
-    println!("✓ PCA reduction complete: {} components ({:.2}% variance)",
+    println!("PCA reduction complete: {} components ({:.2}% variance)",
              pca.kept_components, pca.cumulative_variance * 100.0);
     
     Ok(FinalStats {
@@ -596,7 +596,7 @@ fn run_reduce_only(args: ReduceArgs) -> Result<()> {
     let mut writer = File::create(&output_csv)?;
     CsvWriter::new(&mut writer).finish(&mut reduced_df)?;
     
-    println!("✓ Reduced: {} components ({:.2}% variance)",
+    println!("Reduced: {} components ({:.2}% variance)",
              pca.kept_components, pca.cumulative_variance * 100.0);
     
     Ok(())
@@ -635,7 +635,7 @@ fn run_clean_only(args: CleanArgs) -> Result<()> {
     })?;
     
     pb.finish_with_message("lyrics cleaned");
-    println!("✓ Cleaned {} lyrics files", cleaned.load(AtomicOrdering::Relaxed));
+    println!("Cleaned {} lyrics files", cleaned.load(AtomicOrdering::Relaxed));
     
     Ok(())
 }
@@ -676,9 +676,9 @@ fn convert_to_wav(input: &Path, output: &Path) -> Result<()> {
     let status = ProcessCommand::new("ffmpeg")
         .args(&[
             "-i", input.to_str().unwrap(),
-            "-ar", "22050",           // 22.05 kHz sample rate
-            "-ac", "1",               // Mono
-            "-y",                     // Overwrite
+            "-ar", "22050",
+            "-ac", "1",
+            "-y",
             output.to_str().unwrap(),
         ])
         .stdout(std::process::Stdio::null())
@@ -702,7 +702,7 @@ fn add_file_paths(mut df: DataFrame, audio_dir: &Path, lyrics_dir: &Path) -> Res
     for i in 0..df.height() {
         let artist = extract_string_value(artist_col.get(i)?);
         let track = extract_string_value(track_col.get(i)?);
-        let key = format!("{} - {}", artist.trim(), track.trim());
+        let key = format!("{}-{}", artist.trim(), track.trim());
         let normalized = normalize_key(&key);
         
         audio_paths.push(audio_dir.join(format!("{}.wav", normalized)).to_string_lossy().to_string());
@@ -732,19 +732,19 @@ fn print_final_summary(report: &ProcessingReport) {
     println!("\n{}", "=".repeat(70));
     println!("PROCESSING COMPLETE");
     println!("{}", "=".repeat(70));
-    println!("\n📊 STAGE 1: Multi-Modal Filtering");
+    println!("\nSTAGE 1: Multi-Modal Filtering");
     println!("  CSV rows: {} → {}", report.stage_1_filtering.csv_rows_original, report.stage_1_filtering.matched_entries);
     println!("  Audio files: {}", report.stage_1_filtering.audio_files_found);
     println!("  Lyrics files: {}", report.stage_1_filtering.lyrics_files_found);
-    println!("\n🎵 STAGE 2: Audio Conversion & Cleaning");
+    println!("\nSTAGE 2: Audio Conversion & Cleaning");
     println!("  Audio converted to WAV: {}", report.stage_2_conversion.audio_converted);
     println!("  Audio failed: {}", report.stage_2_conversion.audio_failed);
     println!("  Lyrics removed (no content): {}", report.stage_2_conversion.lyrics_removed_no_content);
     println!("  Entries removed (missing data): {}", report.stage_2_conversion.csv_rows_removed_missing_data);
-    println!("\n✨ STAGE 3: PCA Reduction");
+    println!("\nSTAGE 3: PCA Reduction");
     println!("  Components: {}", report.final_statistics.pca_components);
     println!("  Variance preserved: {:.2}%", report.final_statistics.variance_preserved * 100.0);
-    println!("\n🎯 FINAL DATASET");
+    println!("\nFINAL DATASET");
     println!("  Complete entries: {}", report.final_statistics.total_complete_entries);
     println!("  Output: {}", report.final_statistics.output_directory.display());
     println!("{}", "=".repeat(70));
